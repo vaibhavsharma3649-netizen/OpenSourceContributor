@@ -43,8 +43,9 @@ class IssueState(TypedDict, total=False):
 
 
 
-def build_qa_graph(retriever):
-    """Build a Q&A chatbot with DuckDuckGo tool loop."""
+def build_qa_graph(retriever, repo):
+    """Build a Q&A chatbot with repo file tools + DuckDuckGo tool loop."""
+    tools = get_tools(repo)
 
     def answer_qa(state: QAState):
         question = state["question"]
@@ -61,7 +62,7 @@ def build_qa_graph(retriever):
         if state.get("messages"):
             msgs.extend(state["messages"])
 
-        result = get_llm_with_tools().invoke(msgs)
+        result = get_llm_with_tools(tools).invoke(msgs)
         update: dict = {"messages": [result]}
         if not result.tool_calls:
             update["answer"] = result.content
@@ -69,7 +70,7 @@ def build_qa_graph(retriever):
 
     graph = StateGraph(QAState)
     graph.add_node("chat_node", answer_qa)
-    graph.add_node("tools", ToolNode(get_tools()))
+    graph.add_node("tools", ToolNode(tools))
     graph.add_edge(START, "chat_node")
     graph.add_conditional_edges("chat_node", tools_condition)
     graph.add_edge("tools", "chat_node")
@@ -180,8 +181,8 @@ def build_issue_graph(retriever, repo):
 
 
 
-def run_qa(retriever, question: str) -> str:
-    qa = build_qa_graph(retriever)
+def run_qa(retriever, repo, question: str) -> str:
+    qa = build_qa_graph(retriever, repo)
     result = qa.invoke({"question": question})
     return result.get("answer", "No answer generated.")
 

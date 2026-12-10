@@ -81,7 +81,7 @@ def ingest(req: IngestRequest):
 def qa(req: QARequest):
     """Ask a question about a repo."""
     session = _get_session(req.repo_url)
-    answer = run_qa(session["retriever"], req.question)
+    answer = run_qa(session["retriever"], session["repo"], req.question)
     return QAResponse(answer=answer)
 
 
