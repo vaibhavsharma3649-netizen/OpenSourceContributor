@@ -63,6 +63,17 @@ def _is_binary(path: str) -> bool:
     return PurePosixPath(path).suffix.lower() in BINARY_EXTENSIONS
 
 
+def _bm25_documents(chunks: list[Document]) -> list[Document]:
+    """Copy chunks with the source path prefixed so file-path queries hit BM25."""
+    return [
+        Document(
+            page_content=f"{doc.metadata.get('source', '')}\n{doc.page_content}",
+            metadata=doc.metadata,
+        )
+        for doc in chunks
+    ]
+
+
 # ── Ingestion ──────────────────────────────────────────────────────
 
 def ingest_repo(repo_url: str) -> dict:
@@ -131,9 +142,9 @@ def ingest_repo(repo_url: str) -> dict:
         code_store.add_documents(chunks, ids=ids)
 
     # ── Build hybrid retriever ────────────────────────────────────
-    bm25 = BM25Retriever.from_documents(chunks)   # chunks, NOT whole docs
-    bm25.k = 5
-    vector_retriever = code_store.as_retriever(search_kwargs={"k": 4})
+    bm25 = BM25Retriever.from_documents(_bm25_documents(chunks))
+    bm25.k = 8
+    vector_retriever = code_store.as_retriever(search_kwargs={"k": 6})
     hybrid = EnsembleRetriever(
         retrievers=[bm25, vector_retriever], weights=[0.4, 0.6]
     )
