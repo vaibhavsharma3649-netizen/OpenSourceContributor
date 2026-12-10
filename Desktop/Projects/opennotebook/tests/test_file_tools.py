@@ -60,3 +60,18 @@ def test_read_repo_file_directory_path_returns_helpful_message():
     repo.get_contents = lambda p: [SimpleNamespace(path="x.py")]
     out = tool.invoke({"path": "src"})
     assert "list_repo_files" in out
+
+
+def test_read_repo_file_missing_path_returns_message_not_raise():
+    repo = FakeRepo({"exists.py": b"1"})
+    tool = next(t for t in get_tools(repo) if t.name == "read_repo_file")
+    out = tool.invoke({"path": "missing.py"})
+    assert "could not read" in out.lower()
+
+
+def test_read_repo_file_unavailable_content_returns_message_not_raise():
+    repo = FakeRepo({"huge.txt": b"x"})
+    repo.get_contents = lambda p: SimpleNamespace(decoded_content=None)
+    tool = next(t for t in get_tools(repo) if t.name == "read_repo_file")
+    out = tool.invoke({"path": "huge.txt"})
+    assert "unavailable" in out.lower()

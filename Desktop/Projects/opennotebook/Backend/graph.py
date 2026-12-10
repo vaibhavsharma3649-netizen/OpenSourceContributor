@@ -70,7 +70,7 @@ def build_qa_graph(retriever, repo):
 
     graph = StateGraph(QAState)
     graph.add_node("chat_node", answer_qa)
-    graph.add_node("tools", ToolNode(tools))
+    graph.add_node("tools", ToolNode(tools, handle_tool_errors=True))
     graph.add_edge(START, "chat_node")
     graph.add_conditional_edges("chat_node", tools_condition)
     graph.add_edge("tools", "chat_node")

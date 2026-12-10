@@ -54,13 +54,25 @@ def _read_file_tool(repo):
         """Read the text contents of one repository file by its exact path."""
         if PurePosixPath(path).suffix.lower() in BINARY_EXTENSIONS:
             return f"'{path}' is a binary file and cannot be read as text."
-        content = repo.get_contents(path)
+        try:
+            content = repo.get_contents(path)
+        except Exception as exc:
+            return (
+                f"Could not read '{path}' ({exc}). "
+                "The path may be wrong — call list_repo_files to verify it."
+            )
         if isinstance(content, list):
             return (
                 f"'{path}' is a directory, not a file. "
                 "Call list_repo_files to see the exact file paths."
             )
-        text = content.decoded_content.decode("utf-8", errors="replace")
+        raw = content.decoded_content
+        if raw is None:
+            return (
+                f"Content of '{path}' is unavailable "
+                "(file may be too large for the GitHub API to return)."
+            )
+        text = raw.decode("utf-8", errors="replace")
         if len(text) > _MAX_READ_CHARS:
             return text[:_MAX_READ_CHARS] + "\n...[truncated]"
         return text
